@@ -1,23 +1,44 @@
-# Recomendación de secuencias de aprendizaje
-Este repositorio permite la replicación de los procesos llevados, para la recomendación de secuencias de aprendizaje basado en recursos educativos abiertos.
-## Transformación RDF y reconciliación
-Para este proceso se trabajó con la herramienta **OpenRefine 2.6** y la extensión **RDF-Refine**, junto con el conjunto de datos **NewData** disponibles en este repositorio.
-Dentro de OpenRefine:
-1. Es necesario configurar el esqueleto RDF mediante el siguiente [Modelo de datos](https://drive.google.com/file/d/1AeU00rLsaoMoATmyyuOw_o1cBUDPWnA8/view?usp=sharing)
-2. Agregar un servicio de Reconciliación basado en SPARQL con la ayuda de la extensión RDF-Refine.
-3. Con el servicio creado, se crea una nueva columna basada en la columnada de palabras claves y se inicia la reconciliación.
-4. Terminado el punto 3, se configura nuevamente el esqueleto RDF con los datos reconciliados.
-5. Finalmente se exportan los datos como RDF/XML o Turtle.
-## Enriquecimiento de datos
-Este proceso consiste en identificar entidades dentro de los resúmenes de cada recurso y a partir de estas entidades extraer más información de la DBPedia y estos datos añadirlos al grafo generado con OpenRefine. Esto se realiza con el objetivo de contar con una data más robusta y mejorar la recomendación. Para implementar este proceso es necesario:
-1. Contar una API_key de [TextRazor](https://www.textrazor.com/)
-2. Mediante el [Script:Enrriquecimiento_de_los_datos](https://github.com/JonathanYaguana/Tesis/blob/main/Enriquecimiento%20de%20los%20datos%20TextRazor%20Consultas%20SPARQL.ipynb) analizar los datos **NewData** y obtener las entidades
-3. Con la entidades identificadas, el mismo script permite extraer los **dct:subject** y **skos:broader** de la DBPedia, esto por cada entidad.
-4. Y finalmente generar nuevos datos RDF que serán añadidos a los datos RDF generados anteriormente.
-## Asignación de nivel de conocimiento
-Como parte del enriquecimiento de los datos, otro proceso a llevar es añadir un nivel de conocimiento a cada recurso. Para lograr esto se utilizó la Taxonomía Bloom como propuesta base para la asignación de un nivel de comprensión. Este proceso se lo lleva a cabo usando el [Script:Asignación_de_nivel](https://github.com/JonathanYaguana/Tesis/blob/main/Asignaci%C3%B3n%20de%20Nivel%20de%20Conocimiento.ipynb).
-Mismo que permite analizar los resúmenes de cada recurso para obtener los verbos que serán comparados con una lista de [Verbos_de_Bloom](https://github.com/JonathanYaguana/Tesis/blob/main/datos/VBloom.csv) y a partir de esto asignar un nivel a cada recurso.
-Con los niveles asignados, el script también permite generar nuevos datos RDF, que deberán se añadidos al grafo principal
-## Implementación del método de recomendación
-Para esté proceso es necesario tener nuestros datos RDF almacenados en un triplestore, para lo cual [GraphDB Free](https://graphdb.ontotext.com/) es con el cual se trabajó. Esta herramienta además de permitir el almacenamiento de los datos RDF, proporciona la función **Simirarity** para la creación de índices de similitud basado en texto y basado en predicción.
-El [Script: Índices de Recomendación](https://github.com/JonathanYaguana/Tesis/blob/main/GRAPHDB.ipynb) implementa estos dos tipos de índices que permiten realizar la recomendación de secuencias de aprendizaje(los datos RDF generados en los procesos anteriores).
+# Recommendation of Learning Paths based on Open Educational Resources
+Open Educational Resources include different types of material for learning and teaching. Over time the number of them has been increasing to a great extent. Although the availability of educational material is beneficial for teachers and learners; however, the search for relevant material becomes a complex task due to the limited availability of specialized tools to locate content that meets the learners’ level of knowledge. 
+
+The current research presents a recommendation service that provides a learning path based on Open Educational Resources. The learning path is created according to the topic of interest of users, and the level of understanding that they have about a particular topic. The recommendation method is based on a knowledge graph, that is created based on the metadata of educational resources obtained from an academic repository. Then, the graph is enriched by three methods: 1) keyword reconciliation using Spanish DBPedia as a target, 2) semantic annotation to find semantic resources, and 3) identification of the level of knowledge of each OER associated with a particular topic. The enriched graph is stored in GraphDB, a repository that provides the creation of semantic similarity indexes to generate recommendations. Results are compared with the TF-IDF measure and validated with the precision metric.
+
+The learning path recommendation can be divided into three phases, as described in Figure 1:
+![Ruta de recomenación de conocimiento](https://github.com/JonathanYaguana/Tesis/assets/29469827/cfabf866-208b-41d1-b72e-52260bcbfa8d)
+
+## Data Acquisition and Preparation
+
+**_OER metadata acquisition._** In this paper, due to the ease of access to the data, we worked with the data provided by the Institutional Repository (RiUTPL12), which is based on DSpace. The repository contains the resources and educational objects generated by the academic community of the Universidad Técnica Particular de Loja (UTPL).
+
+**_Pre-processing of Data._** Based on the analysis of provided metadata, data were cleaned because some quality issues were detected. The data was processed using the OpenRefine tool, which was useful to standardize formats and merge similar terms.
+
+**_Definition of the OER Model._** From the data set obtained in the previous step, the semantic model to describe OER was defined. The definition was based on the reuse well-known vocabularies: schema.org, DCMI Metadata Terms (DCT) and SKOS.
+
+**_Transformation to RDF data._** Once the model has been defined, the objective of this phase is to convert the OER data to RDF. For the transformation, the OpenRefine tool was used, through the RDF Refine extension.
+
+![Modelo OER](https://github.com/JonathanYaguana/Tesis/assets/29469827/647009f5-940b-4498-8c28-79840b584ee5)
+
+## Data Enrichment
+
+**_Keyword Reconciliation._** Keyword expansion starts with data reconciliation, that is, finding equivalent resources in an external graph; in this paper, the external dataset that was used is Spanish DBPedia. The Reconcile functionality of OpenRefine was used to perform this task; the reconciliation was performed for all the keywords of OER, although not all the equivalent resources were found in DBPedia.
+
+**_Semantic annotation._** The goal of this task is to identify entities within the abstract of OER and link them to the semantic descriptions of each resource. The annotation process is performed by means of the TextRazor API, a Natural Language Processing tool that allows to analyze and extract metadata from textual content in any language.
+
+As a result of the annotation process, we obtained a list of links to Spanish DBPedia resources describing the entities found in abstracts. From the annotations identified with the API, by means of SPARQL queries, two levels of information were extracted from the semantic entities. The first level uses the relation dct:subject to extract SKOS concepts, and the second level uses skos:broader to get broader topics. Figure 3 shows an example of the annotation extraction levels.
+![Concept expansion using the SKOS](https://github.com/JonathanYaguana/Tesis/assets/29469827/a77d5e06-bc92-4c0f-bf1e-04782e89ccf6)
+
+**_Identification of the level of knowledge of OER._** One of the important tasks in generating learning sequences is to determine the level of knowledge of an educational resource, i.e., in addition to identifying the main topic that a resource deals with, we need to know whether the topic is addressed in a superficial way, or in a more advanced way, according to a scale of knowledge level. However, determining that metadata is not easy; according to the study carried out, there is no method with which to do this task. Nevertheless, we propose a simple method to determine the level of knowledge based on Bloom’s Taxonomy. Using verbs found in OER abstracts, we get the level of knowledge (Beginner, Intermediate, or Advanced) of each resource.
+
+To carry out this process, we follow the steps indicated on the Figura 4.
+![Process for identifying the knowledge level](https://github.com/JonathanYaguana/Tesis/assets/29469827/0bb78a66-e255-4d98-9f78-55c186dec436)
+
+1. Extract the verbs contained in the abstract of OER.
+2. Obtain the Bloom level for the found verb.
+3. Obtain the number of verbs for each Bloom level.
+4. The assignment of the final knowledge level is done according to the highest number of Bloom levels, i.e., the number of verbs of an existing level determines the final level of the educational resource. 
+5. The knowledge level was associated with the semantic representation of each educational resource by means of the property schema:educationalLevel.
+
+## Learning Path Recommendation
+The learning path recommendation is based on a data filtering mechanism based on SPARQL queries. The queries are performed on the OER graph and are the basis for creating an index that determines the similarity between OER.
+
+In this proposal, a text index, named IndexText in GraphDB, was created for selecting OER according to the topic of interest for the target user and a knowledge level equal to or higher than the user. The index computes the score similarity based on textual metadata (such as schema:keywords, schema:mentions, dct:subject and skos:broader ) of resources and their knowledge level.
