@@ -4,6 +4,7 @@ Open Educational Resources include different types of material for learning and 
 The current research presents a recommendation service that provides a learning path based on Open Educational Resources. The learning path is created according to the topic of interest of users, and the level of understanding that they have about a particular topic. The recommendation method is based on a knowledge graph, that is created based on the metadata of educational resources obtained from an academic repository. Then, the graph is enriched by three methods: 1) keyword reconciliation using Spanish DBPedia as a target, 2) semantic annotation to find semantic resources, and 3) identification of the level of knowledge of each OER associated with a particular topic. The enriched graph is stored in GraphDB, a repository that provides the creation of semantic similarity indexes to generate recommendations. Results are compared with the TF-IDF measure and validated with the precision metric.
 
 The learning path recommendation can be divided into three phases, as described in Figure 1:
+
 ![Ruta de recomenación de conocimiento](https://github.com/JonathanYaguana/Tesis/assets/29469827/cfabf866-208b-41d1-b72e-52260bcbfa8d)
 
 ## Data Acquisition and Preparation
@@ -25,6 +26,7 @@ The learning path recommendation can be divided into three phases, as described 
 **_Semantic annotation._** The goal of this task is to identify entities within the abstract of OER and link them to the semantic descriptions of each resource. The annotation process is performed by means of the TextRazor API, a Natural Language Processing tool that allows to analyze and extract metadata from textual content in any language.
 
 As a result of the annotation process, we obtained a list of links to Spanish DBPedia resources describing the entities found in abstracts. From the annotations identified with the API, by means of SPARQL queries, two levels of information were extracted from the semantic entities. The first level uses the relation dct:subject to extract SKOS concepts, and the second level uses skos:broader to get broader topics. Figure 3 shows an example of the annotation extraction levels.
+
 ![Concept expansion using the SKOS](https://github.com/JonathanYaguana/Tesis/assets/29469827/a77d5e06-bc92-4c0f-bf1e-04782e89ccf6)
 
 **_Identification of the level of knowledge of OER._** One of the important tasks in generating learning sequences is to determine the level of knowledge of an educational resource, i.e., in addition to identifying the main topic that a resource deals with, we need to know whether the topic is addressed in a superficial way, or in a more advanced way, according to a scale of knowledge level. However, determining that metadata is not easy; according to the study carried out, there is no method with which to do this task. Nevertheless, we propose a simple method to determine the level of knowledge based on Bloom’s Taxonomy. Using verbs found in OER abstracts, we get the level of knowledge (Beginner, Intermediate, or Advanced) of each resource.
